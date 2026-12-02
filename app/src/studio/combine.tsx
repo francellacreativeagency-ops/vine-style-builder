@@ -8,7 +8,7 @@ import { Viz } from "./viz";
 import { Canvas } from "@react-three/fiber";
 import { CardPlate, Fit, cardLive, useVid } from "./SavedViewer";
 import type { Style } from "./model";
-import { COMP_ORDER, COMP_SHORT, CompKey, Pick, Saved, compColor, download, guideJSON, guideMarkdown, writeLib } from "./model";
+import { COMP_ORDER, COMP_SHORT, CompKey, Pick, Saved, compColor, creatorStudioBrief, download, guideJSON, guideMarkdown, writeLib } from "./model";
 
 export type SaveVariant = "mixer" | "shelves" | "edit";
 export const SAVE_VARIANTS: { id: SaveVariant; letter: string; name: string }[] = [
@@ -312,6 +312,7 @@ function ExportBar({ name, setName, pick, noName }: { name: string; setName: (s:
   const ex = useExporter(name, pick);
   const [copied, setCopied] = useState(false);
   const [textOk, setTextOk] = useState(true);
+  const [cs, setCs] = useState<"" | "copied" | "file">("");
   const any = COMP_ORDER.some((k) => pick[k]);
   const md = () => guideMarkdown(name, pick);
   const toCodex = async () => {
@@ -340,6 +341,13 @@ function ExportBar({ name, setName, pick, noName }: { name: string; setName: (s:
     };
     ex.run("codex");
   };
+  // Creator Studio: copy the brief and save it as a .md, so it can be pasted or dropped into "/video-studio setup"
+  const toCreatorStudio = async () => {
+    const text = creatorStudioBrief(name, pick);
+    const file = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "style"}-creator-studio.md`;
+    download(file, text, "text/markdown");
+    try { await navigator.clipboard.writeText(text); setCs("copied"); } catch { setCs("file"); }
+  };
   const pending = useRef<((f: string) => void) | null>(null);
   useEffect(() => { if (ex.sent > 0 && pending.current) { pending.current(ex.guideFolder.current); pending.current = null; } }, [ex.sent]);
   return (
@@ -351,6 +359,17 @@ function ExportBar({ name, setName, pick, noName }: { name: string; setName: (s:
       <div className="cx-row">
         <button className="cx-b gpt" disabled={!any || !!ex.busy} onClick={toCodex}>Send to Codex</button>
       </div>
+      <div className="cx-row">
+        <button className="cx-b gpt" disabled={!any} onClick={toCreatorStudio}>Send to Creator Studio</button>
+      </div>
+      {cs && (
+        <div className="cx-gpt">
+          <div>✓ {cs === "copied" ? "The style is copied and saved as a .md in Downloads" : "The style is saved as a .md in Downloads"}</div>
+          <div className="cx-now">In Claude, type /video-studio setup, choose to describe your style, then {cs === "copied" ? `press ${WIN ? "Ctrl+V" : "⌘V"}` : "drag the .md file in"}.</div>
+          <div className="cx-how">Already set up? Say "add a new style" and paste it. Then: edit these in {name}.</div>
+          <button className="cx-b" onClick={() => setCs("")}>Done</button>
+        </div>
+      )}
       {ex.sent > 0 && !ex.busy && (
         <div className="cx-gpt">
           <div>✓ {textOk ? "The style text is copied" : "The style text is saved as a .md file"}</div>

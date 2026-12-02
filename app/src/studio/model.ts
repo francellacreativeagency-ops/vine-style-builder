@@ -66,6 +66,43 @@ export function guideMarkdown(name: string, pick: Pick) {
   return md;
 }
 
+// Creator Studio (the /video-studio Claude plugin) builds a style from a description during "/video-studio setup".
+// This writes that description from the measured parts, grouped by the edit decisions an editor makes, with the
+// numbers as hard targets. It does not depend on the plugin's internal files: paste it, or drop the .md in the chat.
+const CS_GROUPS: { title: string; keys: CompKey[]; ask: string }[] = [
+  { title: "Captions", keys: ["subtitles", "typography", "textcolor"], ask: "Burn in captions exactly like this" },
+  { title: "Cuts & pace", keys: ["pace"], ask: "Cut to this rhythm" },
+  { title: "Zooms, motion & transitions", keys: ["motion"], ask: "Use these moves" },
+  { title: "Layout & framing", keys: ["layout", "person"], ask: "Frame the speaker like this" },
+  { title: "B-roll", keys: ["broll", "broll_framing"], ask: "Place B-roll like this" },
+  { title: "Color grade", keys: ["grade"], ask: "Grade toward these colors" },
+  { title: "Set & lighting (for filming, not editing)", keys: ["set"], ask: "Match this look when filming" },
+];
+export function creatorStudioBrief(name: string, pick: Pick) {
+  const keys = COMP_ORDER.filter((k) => pick[k]);
+  const srcs = [...new Set(keys.map((k) => `${pick[k]!.source}${pick[k]!.handle ? ` (${pick[k]!.handle})` : ""}`))];
+  let md = `# Editing style: ${name}\n\n`;
+  md += `For Creator Studio. Save this as a new editing style named "${name}". Every value was measured from real reference reels `;
+  md += `with Vine Style Builder (${srcs.join(", ")}), so treat the numbers as targets, not suggestions. Apply the style to my clips; never reuse the reference footage or words.\n\n`;
+  md += `Vertical 9:16, 1080x1920.\n\n`;
+  for (const g of CS_GROUPS) {
+    const ks = g.keys.filter((k) => pick[k]); if (!ks.length) continue;
+    md += `## ${g.title}\n${g.ask}:\n`;
+    for (const k of ks) {
+      const c = pick[k]!.comp;
+      md += `- **${c.headline}**\n` + c.specs.map(([a, b]) => `  - ${a}: ${b}`).join("\n") + "\n";
+      if (c.rules.length) md += c.rules.map((r) => `  - Rule: ${r}`).join("\n") + "\n";
+    }
+    const sw = ks.flatMap((k) => swatchesOf(pick[k]!.comp));
+    if (sw.length) md += `- Colors: ${[...new Set(sw)].join(", ")}\n`;
+    md += "\n";
+  }
+  const missing = CS_GROUPS.filter((g) => !g.keys.some((k) => pick[k])).map((g) => g.title.split(" (")[0]);
+  if (missing.length) md += `## Not set by this style\n${missing.join(", ")}: use your own defaults.\n\n`;
+  md += "## Parameters (JSON)\n\n```json\n" + JSON.stringify(guideJSON(name, pick), null, 2) + "\n```\n";
+  return md;
+}
+
 export function guideJSON(name: string, pick: Pick) {
   const out: any = { style_guide: name, format: "9:16 1080x1920", made_with: "Vine Style Builder", components: {} };
   COMP_ORDER.forEach((k) => {

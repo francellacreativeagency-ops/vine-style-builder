@@ -13,9 +13,16 @@ splits into 7 layers in 3D, and every part of the style is measured from the rea
 
 Save the parts you like from many videos, combine them into your own styles (Style 1, Style 2 ...), and export a style guide:
 a 4:3 cover + one page per part (PNG, in a zip), **Send to Codex** (copies the guide; the images are saved where Codex can
-read them, and the copied text tells Codex the folder), or JSON.
+read them, and the copied text tells Codex the folder), **Send to Creator Studio** (see below), or JSON.
 
 Everything runs on your own computer (Mac or Windows). No account, no paid API, no upload to a server.
+
+## Use a style in Creator Studio
+
+[Creator Studio](https://portal.tenfoldmarketing.com) (the `/video-studio` Claude plugin, sold separately) edits your raw clips into
+finished reels. To make it edit in a style you built here: open **Saved styles**, pick your parts, press **Send to Creator Studio**.
+The style is copied and saved as a `.md` in Downloads. In Claude, type `/video-studio setup`, choose to describe your style, and
+paste it (or drag the file in). After that, drop clips in your folder and say `edit these in <style name>`.
 
 ## Requirements
 
